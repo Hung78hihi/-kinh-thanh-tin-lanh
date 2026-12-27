@@ -21,13 +21,11 @@ jobs:
           python3 - << 'PYEOF'
           import glob, json, os
 
-          # Giữ lại các thẻ tranh câu chuyện đang có sẵn
           app_json_path = "KinhThanhTinLanh/Sources/Resources/bible_data.json"
           with open(app_json_path, "r", encoding="utf-8") as f:
               old_db = json.load(f)
           stories = old_db.get("stories", [])
 
-          # 66 sách Tin Lành chuẩn (Cựu Ước 1-39, Tân Ước 40-66)
           BOOKS_VI = [
               (1, "GEN", "Sáng Thế Ký"), (2, "EXO", "Xuất Ê-díp-tô Ký"), (3, "LEV", "Lê-vi Ký"),
               (4, "NUM", "Dân-số Ký"), (5, "DEU", "Phục-truyền Luật-lệ Ký"), (6, "JOS", "Giô-suê"),
@@ -53,97 +51,130 @@ jobs:
               (64, "3JN", "3 Giăng"), (65, "JUD", "Giu-đe"), (66, "REV", "Khải-huyền"),
           ]
 
-          ALIAS = {}
-          for idx, code, _ in BOOKS_VI:
-              ALIAS[code.lower()] = idx
+          ALIAS = {code.lower(): idx for idx, code, _ in BOOKS_VI}
           ALIAS.update({
-              "gn": 1, "ge": 1, "ex": 2, "lv": 3, "nm": 4, "nu": 4, "dt": 5, "de": 5,
-              "js": 6, "jd": 7, "jg": 7, "ru": 8, "rt": 8, "1sm": 9, "2sm": 10,
-              "1kgs": 11, "2kgs": 12, "1ch": 13, "2ch": 14, "ezr": 15, "ne": 16, "et": 17,
-              "jb": 18, "ps": 19, "pr": 20, "ec": 21, "so": 22, "ss": 22, "is": 23,
-              "jr": 24, "lm": 25, "ez": 26, "eze": 26, "dn": 27, "da": 27, "ho": 28,
-              "jl": 29, "am": 30, "ob": 31, "jn": 43, "jonah": 32, "mi": 33, "na": 34,
-              "hb": 35, "zp": 36, "hg": 37, "zc": 38, "ml": 39, "mt": 40, "mk": 41,
-              "lk": 42, "ac": 44, "rm": 45, "ro": 45, "gl": 48, "eph": 49, "ph": 50,
-              "phil": 50, "cl": 51, "1th": 52, "2th": 53, "1tm": 54, "2tm": 55,
-              "tt": 56, "pm": 57, "he": 58, "jm": 59, "ja": 59, "1pt": 60, "2pt": 61,
-              "1jn": 62, "2jn": 63, "3jn": 64, "ju": 65, "rv": 66, "re": 66,
+              "gn": 1, "ge": 1, "genesis": 1, "ex": 2, "exodus": 2, "lv": 3, "leviticus": 3,
+              "nm": 4, "nu": 4, "numbers": 4, "dt": 5, "de": 5, "deuteronomy": 5,
+              "js": 6, "joshua": 6, "jd": 7, "jg": 7, "judges": 7, "ru": 8, "rt": 8, "ruth": 8,
+              "1sm": 9, "2sm": 10, "1sa": 9, "2sa": 10, "1samuel": 9, "2samuel": 10,
+              "1kgs": 11, "2kgs": 12, "1kings": 11, "2kings": 12,
+              "1chronicles": 13, "2chronicles": 14, "ezra": 15, "ne": 16, "nehemiah": 16,
+              "et": 17, "esther": 17, "jb": 18, "ps": 19, "psalms": 19, "psalm": 19,
+              "pr": 20, "proverbs": 20, "ec": 21, "ecclesiastes": 21, "so": 22, "ss": 22,
+              "songofsolomon": 22, "songofsongs": 22, "is": 23, "isaiah": 23,
+              "jr": 24, "jeremiah": 24, "lm": 25, "lamentations": 25, "ez": 26, "eze": 26,
+              "ezekiel": 26, "dn": 27, "da": 27, "daniel": 27, "ho": 28, "hosea": 28,
+              "jl": 29, "joel": 29, "am": 30, "amos": 30, "ob": 31, "obadiah": 31,
+              "jonah": 32, "mi": 33, "micah": 33, "na": 34, "nahum": 34,
+              "hb": 35, "habakkuk": 35, "zp": 36, "zephaniah": 36, "hg": 37, "haggai": 37,
+              "zc": 38, "zechariah": 38, "ml": 39, "malachi": 39,
+              "mt": 40, "matthew": 40, "mk": 41, "mark": 41, "lk": 42, "luke": 42,
+              "jn": 43, "john": 43, "ac": 44, "acts": 44, "rm": 45, "ro": 45, "romans": 45,
+              "1corinthians": 46, "2corinthians": 47, "gl": 48, "galatians": 48,
+              "ephesians": 49, "ph": 50, "phil": 50, "philippians": 50, "cl": 51, "colossians": 51,
+              "1thessalonians": 52, "2thessalonians": 53, "1tm": 54, "2tm": 55,
+              "1timothy": 54, "2timothy": 55, "tt": 56, "titus": 56, "pm": 57, "philemon": 57,
+              "he": 58, "hebrews": 58, "jm": 59, "ja": 59, "james": 59,
+              "1pt": 60, "2pt": 61, "1peter": 60, "2peter": 61,
+              "1john": 62, "2john": 63, "3john": 64, "ju": 65, "jude": 65,
+              "rv": 66, "re": 66, "revelation": 66,
           })
 
-          def resolve_book_id(raw_key, position_idx):
-              k = str(raw_key).strip().lower().replace(" ", "")
+          def resolve_book_id(raw_key, hint_idx=0):
+              k = str(raw_key).strip().lower().replace(" ", "").replace("-", "").replace("_", "")
+              if k == "jon":
+                  return 43 if hint_idx >= 40 else 32
               if k in ALIAS:
                   return ALIAS[k]
-              if 1 <= position_idx <= 66:
-                  return position_idx
-              return None
+              if k.isdigit() and 1 <= int(k) <= 66:
+                  return int(k)
+              return hint_idx if 1 <= hint_idx <= 66 else None
+
+          def parse_chapter_obj(ch_obj):
+              res = {}
+              if isinstance(ch_obj, dict):
+                  if "verses" in ch_obj and isinstance(ch_obj["verses"], (list, dict)):
+                      return parse_chapter_obj(ch_obj["verses"])
+                  for vk, vv in ch_obj.items():
+                      if str(vk).isdigit():
+                          txt = vv.get("text") if isinstance(vv, dict) else vv
+                          if isinstance(txt, str) and txt.strip():
+                              res[int(vk)] = txt.strip()
+              elif isinstance(ch_obj, list):
+                  for vi, vv in enumerate(ch_obj, start=1):
+                      if isinstance(vv, str) and vv.strip():
+                          res[vi] = vv.strip()
+                      elif isinstance(vv, dict):
+                          vnum = vv.get("verse") or vv.get("number") or vv.get("id") or vi
+                          txt = vv.get("text") or vv.get("content") or ""
+                          if str(vnum).isdigit() and isinstance(txt, str) and txt.strip():
+                              res[int(vnum)] = txt.strip()
+              return res
+
+          def parse_book_chapters(chs_obj):
+              res = {}
+              if isinstance(chs_obj, dict):
+                  if "chapters" in chs_obj and isinstance(chs_obj["chapters"], (list, dict)):
+                      return parse_book_chapters(chs_obj["chapters"])
+                  for ck, cv in chs_obj.items():
+                      if str(ck).isdigit():
+                          vs = parse_chapter_obj(cv)
+                          if vs:
+                              res[int(ck)] = vs
+              elif isinstance(chs_obj, list):
+                  for ci, cv in enumerate(chs_obj, start=1):
+                      cnum = (cv.get("chapter") or cv.get("number") or ci) if isinstance(cv, dict) else ci
+                      if str(cnum).isdigit():
+                          vs = parse_chapter_obj(cv)
+                          if vs:
+                              res[int(cnum)] = vs
+              return res
 
           def extract_verses(raw):
-              # Trả về dict: book_id -> {chapter_int: {verse_int: text}}
               out = {}
-              if isinstance(raw, list):
+              if isinstance(raw, dict):
+                  for wk in ("old_testament", "new_testament", "OldTestament", "NewTestament",
+                             "OT", "NT", "testaments", "books", "data", "scripture", "content", "bibles"):
+                      if wk in raw and isinstance(raw[wk], (list, dict)):
+                          sub = extract_verses(raw[wk])
+                          for b, chs in sub.items():
+                              for c, vs in chs.items():
+                                  out.setdefault(b, {}).setdefault(c, {}).update(vs)
+                  if out:
+                      return out
+                  for i, (bk, bv) in enumerate(raw.items(), start=1):
+                      if not isinstance(bv, (dict, list)):
+                          continue
+                      bid = resolve_book_id(bk, i)
+                      if not bid:
+                          continue
+                      chs = parse_book_chapters(bv)
+                      if chs:
+                          for c, vs in chs.items():
+                              out.setdefault(bid, {}).setdefault(c, {}).update(vs)
+                  return out
+              elif isinstance(raw, list) and raw:
+                  if isinstance(raw[0], dict) and ("verse" in raw[0] or "v" in raw[0]) and ("text" in raw[0] or "content" in raw[0]):
+                      for row in raw:
+                          bk = row.get("book") or row.get("book_id") or row.get("book_code") or row.get("abbrev")
+                          ck = row.get("chapter") or row.get("c")
+                          vk = row.get("verse") or row.get("v")
+                          txt = row.get("text") or row.get("content") or ""
+                          bid = resolve_book_id(bk, 0)
+                          if bid and str(ck).isdigit() and str(vk).isdigit() and isinstance(txt, str) and txt.strip():
+                              out.setdefault(bid, {}).setdefault(int(ck), {})[int(vk)] = txt.strip()
+                      return out
                   for i, item in enumerate(raw, start=1):
                       if not isinstance(item, dict):
                           continue
-                      key = item.get("abbrev") or item.get("code") or item.get("id") or item.get("name") or i
-                      # Tránh nhầm "jon" (Giăng trong bible-io-json) với Giô-na
-                      bid = 43 if (str(key).lower() == "jon" and i >= 40) else resolve_book_id(key, i)
+                      key = item.get("abbrev") or item.get("code") or item.get("short_name") or item.get("id") or item.get("book") or item.get("name") or i
+                      bid = resolve_book_id(key, i)
                       if not bid:
                           continue
-                      chs = item.get("chapters")
-                      if isinstance(chs, list):
-                          for ci, ch in enumerate(chs, start=1):
-                              out.setdefault(bid, {}).setdefault(ci, {})
-                              if isinstance(ch, list):
-                                  for vi, vt in enumerate(ch, start=1):
-                                      out[bid][ci][vi] = str(vt).strip()
-                              elif isinstance(ch, dict):
-                                  for vk, vv in ch.items():
-                                      if str(vk).isdigit():
-                                          out[bid][ci][int(vk)] = str(vv).strip()
-                      elif isinstance(chs, dict):
-                          for ck, cv in chs.items():
-                              if not str(ck).isdigit():
-                                  continue
-                              ci = int(ck)
-                              out.setdefault(bid, {}).setdefault(ci, {})
-                              if isinstance(cv, list):
-                                  for vi, vt in enumerate(cv, start=1):
-                                      out[bid][ci][vi] = str(vt).strip()
-                              elif isinstance(cv, dict):
-                                  for vk, vv in cv.items():
-                                      if str(vk).isdigit():
-                                          out[bid][ci][int(vk)] = str(vv).strip()
-              elif isinstance(raw, dict):
-                  if "books" in raw and isinstance(raw["books"], (list, dict)):
-                      return extract_verses(raw["books"])
-                  for i, (bk, chs) in enumerate(raw.items(), start=1):
-                      bid = 43 if (str(bk).lower() == "jon" and i >= 40) else resolve_book_id(bk, i)
-                      if not bid or not isinstance(chs, (dict, list)):
-                          continue
-                      if isinstance(chs, dict):
-                          for ck, cv in chs.items():
-                              if not str(ck).isdigit():
-                                  continue
-                              ci = int(ck)
-                              out.setdefault(bid, {}).setdefault(ci, {})
-                              if isinstance(cv, dict):
-                                  for vk, vv in cv.items():
-                                      if str(vk).isdigit():
-                                          out[bid][ci][int(vk)] = str(vv).strip()
-                              elif isinstance(cv, list):
-                                  for vi, vt in enumerate(cv, start=1):
-                                      out[bid][ci][vi] = str(vt).strip()
-                      elif isinstance(chs, list):
-                          for ci, cv in enumerate(chs, start=1):
-                              out.setdefault(bid, {}).setdefault(ci, {})
-                              if isinstance(cv, list):
-                                  for vi, vt in enumerate(cv, start=1):
-                                      out[bid][ci][vi] = str(vt).strip()
-                              elif isinstance(cv, dict):
-                                  for vk, vv in cv.items():
-                                      if str(vk).isdigit():
-                                          out[bid][ci][int(vk)] = str(vv).strip()
+                      chs = parse_book_chapters(item.get("chapters") or item)
+                      if chs:
+                          for c, vs in chs.items():
+                              out.setdefault(bid, {}).setdefault(c, {}).update(vs)
               return out
 
           def find_json(pattern):
@@ -157,7 +188,7 @@ jobs:
           ]
 
           translations = []
-          merged = {}  # bid -> ch -> v -> {tid: text}
+          merged = {}
           for tid, name, short, lang, lic, pat in sources:
               path = find_json(pat)
               if not path:
@@ -166,6 +197,9 @@ jobs:
               with open(path, "r", encoding="utf-8-sig") as f:
                   raw = json.load(f)
               parsed = extract_verses(raw)
+              if not parsed:
+                  sample = str(raw)[:300]
+                  print(f"DEBUG {tid} type={type(raw).__name__} sample={sample}")
               print(f"Loaded {tid} from {path}: {len(parsed)} books")
               translations.append({
                   "id": tid, "name": name, "shortName": short,
@@ -184,67 +218,4 @@ jobs:
                   continue
               chapters = []
               for ch in sorted(merged[bid].keys()):
-                  verses = [
-                      {"number": v, "texts": merged[bid][ch][v]}
-                      for v in sorted(merged[bid][ch].keys())
-                  ]
-                  chapters.append({"number": ch, "verses": verses})
-                  total_chapters += 1
-                  total_verses += len(verses)
-              books.append({
-                  "id": bid,
-                  "code": code,
-                  "name": bname,
-                  "testament": "OT" if bid <= 39 else "NT",
-                  "chapters": chapters,
-              })
-
-          assert len(books) == 66, f"Expected 66 books, got {len(books)}"
-          out_db = {
-              "version": "1.1.0-full66",
-              "translations": translations,
-              "books": books,
-              "stories": stories,
-          }
-          with open(app_json_path, "w", encoding="utf-8") as f:
-              json.dump(out_db, f, ensure_ascii=False, separators=(",", ":"))
-          print(f"SUCCESS: {len(books)} books, {total_chapters} chapters, {total_verses} verses -> {os.path.getsize(app_json_path)} bytes")
-          PYEOF
-
-      - name: Install XcodeGen
-        run: brew install xcodegen
-
-      - name: Generate Xcode project
-        working-directory: KinhThanhTinLanh
-        run: xcodegen generate
-
-      - name: Build unsigned .app
-        working-directory: KinhThanhTinLanh
-        run: |
-          xcodebuild \
-            -project KinhThanh.xcodeproj \
-            -scheme KinhThanh \
-            -configuration Release \
-            -sdk iphoneos \
-            -destination 'generic/platform=iOS' \
-            -derivedDataPath build \
-            CODE_SIGNING_ALLOWED=NO \
-            CODE_SIGNING_REQUIRED=NO \
-            CODE_SIGN_IDENTITY="" \
-            DEVELOPMENT_TEAM="" \
-            build
-
-      - name: Package IPA
-        working-directory: KinhThanhTinLanh
-        run: |
-          mkdir -p Payload
-          cp -r build/Build/Products/Release-iphoneos/KinhThanh.app Payload/
-          zip -r9 ../KinhThanh-Unsigned.ipa Payload
-          rm -rf Payload
-
-      - name: Upload IPA
-        uses: actions/upload-artifact@v4
-        with:
-          name: KinhThanh-Unsigned-IPA
-          path: KinhThanh-Unsigned.ipa
-          retention-days: 30
+                  verses
