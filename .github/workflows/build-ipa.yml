@@ -11,8 +11,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: unzip -o KinhThanhTinLanh-iOS.zip
-      - run: git clone --depth 1 https://github.com/m0ty/bible-io-json.git /tmp/bible-io-json
-      - run: python3 KinhThanhTinLanh/scripts/build_full66.py /tmp/bible-io-json KinhThanhTinLanh/Sources/Resources/bible_data.json
+      - run: git clone --depth 1 https://github.com/thiagobodruk/bible.git /tmp/vi-bible
+      - run: python3 KinhThanhTinLanh/scripts/build_full66.py /tmp/vi-bible KinhThanhTinLanh/Sources/Resources/bible_data.json
       - run: brew install xcodegen
       - working-directory: KinhThanhTinLanh
         run: xcodegen generate
