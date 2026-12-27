@@ -4,7 +4,7 @@ workflows:
     max_build_duration: 60
     instance_type: mac_mini_m2
     environment:
-      xcode: latest
+      xcode: 16.4
     scripts:
       - name: Unzip source project
         script: unzip -o KinhThanhTinLanh-iOS.zip
@@ -21,10 +21,15 @@ workflows:
       - name: Build unsigned IPA
         script: |
           cd KinhThanhTinLanh
-          xcodebuild -project KinhThanh.xcodeproj -scheme KinhThanh -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" DEVELOPMENT_TEAM="" build
+          xcodebuild -project KinhThanh.xcodeproj -scheme KinhThanh -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build ARCHS=arm64 ONLY_ACTIVE_ARCH=NO CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" DEVELOPMENT_TEAM="" build
+          echo "=== CHECK BINARY ==="
+          ls -lh build/Build/Products/Release-iphoneos/KinhThanh.app/
+          file build/Build/Products/Release-iphoneos/KinhThanh.app/KinhThanh
+          test -s build/Build/Products/Release-iphoneos/KinhThanh.app/KinhThanh
+          chmod +x build/Build/Products/Release-iphoneos/KinhThanh.app/KinhThanh
           rm -rf Payload ../KinhThanh-Unsigned.ipa
           mkdir -p Payload
-          cp -r build/Build/Products/Release-iphoneos/KinhThanh.app Payload/
-          zip -r9 ../KinhThanh-Unsigned.ipa Payload
+          cp -R build/Build/Products/Release-iphoneos/KinhThanh.app Payload/
+          zip -ry9 ../KinhThanh-Unsigned.ipa Payload
     artifacts:
       - KinhThanh-Unsigned.ipa
