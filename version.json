@@ -1,7 +1,7 @@
 {
-  "version": "6.0",
-  "title": "Có bản cập nhật mới!",
-  "notes": "- Giao diện mới mượt mà hơn\n- Tối ưu ghi chú & đánh dấu câu\n- Sửa lỗi hiển thị",
+  "version": "6.1",
+  "title": "Có bản cập nhật mới 6.1!",
+  "notes": "- Thêm 5 bài nhạc nền & menu nhạc nổi kéo thả\n- Thêm Bài Học Kinh Thánh Hàng Ngày (httlvn.org)\n- Thông báo tĩnh nguyện sáng sớm & popup chào mừng\n- Tối ưu tốc độ lướt & tìm kiếm mượt hơn",
   "downloadURL": "itms-services://?action=download-manifest&url=https://raw.githubusercontent.com/Hung78hihi/-kinh-thanh-tin-lanh/main/manifest.plist",
   "forceUpdate": false
 }
