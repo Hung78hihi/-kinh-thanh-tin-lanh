@@ -21,6 +21,11 @@ workflows:
           test "$(wc -c < KinhThanhTinLanh/Sources/Resources/bible_data.json)" -gt 1000000
           ls -lh KinhThanhTinLanh/Sources/Resources/bible_data.json
 
+      - name: Fetch full 100 KTDD offline
+        script: |
+          set -euo pipefail
+          python3 KinhThanhTinLanh/scripts/fetch_ktdd.py KinhThanhTinLanh/ThanhCaWeb/data/ktdd.json
+
       - name: Install XcodeGen and generate project
         script: |
           set -euo pipefail
