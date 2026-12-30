@@ -12,80 +12,14 @@ workflows:
           rm -rf KinhThanhTinLanh
           unzip -o KinhThanhTinLanh-iOS.zip
 
-      # Nếu trong codemagic.yaml cũ của bạn đang có bước
-      # "Download Vietnamese Bible 1925 data", hãy giữ nguyên nó ở đúng vị trí này!
-
-      - name: Fetch full 100 KTDD offline
+      - name: Download Vietnamese Bible 1925 data
         script: |
           set -euo pipefail
-          python3 - << 'PYEOF'
-          import glob, html, json, re, time, urllib.request
-
-          matches = glob.glob("KinhThanhTinLanh/**/ThanhCaWeb/data/ktdd.json", recursive=True)
-          if not matches:
-              matches = glob.glob("KinhThanhTinLanh/**/ktdd.json", recursive=True)
-          assert matches, "Khong tim thay file ktdd.json trong KinhThanhTinLanh/"
-          path = matches[0]
-          print("Using:", path)
-
-          ktdd = json.load(open(path, encoding="utf-8"))
-          UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
-
-          def fetch(url):
-              req = urllib.request.Request(url, headers={"User-Agent": UA})
-              with urllib.request.urlopen(req, timeout=20) as r:
-                  return r.read().decode("utf-8", errors="replace")
-
-          def clean(s):
-              s = re.sub(r"<br\s*/?>", "\n", s, flags=re.I)
-              s = re.sub(r"<[^>]+>", "", s)
-              s = html.unescape(s)
-              s = re.sub(r"[ \t\r]+", " ", s)
-              return s.strip()
-
-          idx = fetch("https://thanhca.httlvn.org/kinh-thanh-doi-dap")
-          urls = {}
-          for p, n in re.findall(r'href="(/kinh-thanh-doi-dap-(\d+)/[^"]+)"', idx):
-              urls.setdefault(int(n), "https://thanhca.httlvn.org" + p)
-
-          ok = 0
-          for item in ktdd:
-              if item.get("offline") and item.get("blocks"):
-                  ok += 1
-                  continue
-              url = urls.get(item["n"]) or item.get("url")
-              if not url:
-                  continue
-              try:
-                  h = fetch(url)
-                  m = re.search(r'<div id="lyric-content"[^>]*>(.*?)</div>', h, re.S | re.I)
-                  if not m:
-                      continue
-                  blocks = []
-                  for bm in re.finditer(r'<(p|blockquote)(\s[^>]*)?>(.*?)</\1>', m.group(1), re.S | re.I):
-                      tag, attrs, inner = bm.group(1).lower(), (bm.group(2) or "").lower(), bm.group(3)
-                      txt = clean(inner)
-                      if not txt:
-                          continue
-                      if tag == "blockquote":
-                          blocks.append({"r": "c", "t": txt})
-                      elif 'align="right"' in attrs or ("<em>" in inner.lower() and len(txt) < 120 and re.search(r"\d+:\d+", txt)):
-                          blocks.append({"r": "ref", "t": txt})
-                      else:
-                          blocks.append({"r": "l", "t": txt})
-                  if blocks:
-                      item["blocks"] = blocks
-                      item["ref"] = " • ".join(b["t"] for b in blocks if b["r"] == "ref")
-                      item["offline"] = True
-                      ok += 1
-              except Exception as e:
-                  print(f"Skip KTDD {item['n']}: {e}")
-              time.sleep(0.08)
-
-          with open(path, "w", encoding="utf-8") as f:
-              json.dump(ktdd, f, ensure_ascii=False, separators=(",", ":"))
-          print(f"DONE KTDD OFFLINE: {ok}/100")
-          PYEOF
+          rm -rf /tmp/vi_bible
+          git clone --depth 1 https://github.com/thiagobodruk/bible.git /tmp/vi_bible
+          python3 KinhThanhTinLanh/scripts/build_full66.py /tmp/vi_bible KinhThanhTinLanh/Sources/Resources/bible_data.json
+          test "$(wc -c < KinhThanhTinLanh/Sources/Resources/bible_data.json)" -gt 1000000
+          ls -lh KinhThanhTinLanh/Sources/Resources/bible_data.json
 
       - name: Install XcodeGen and generate project
         script: |
@@ -107,13 +41,28 @@ workflows:
             -derivedDataPath build \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
-            CODE_SIGN_IDENTITY="" \
+            CODE_SIGNING_IDENTITY="" \
             clean build
 
           APP_DIR="build/Build/Products/Release-iphoneos/KinhThanh.app"
           test -f "$APP_DIR/KinhThanh"
+          test "$(wc -c < "$APP_DIR/bible_data.json")" -gt 1000000
+          test -f "$APP_DIR/bg_daily_verse.jpg"
+          test -f "$APP_DIR/banner_home.jpg"
+          test -f "$APP_DIR/banner_old_testament.jpg"
+          test -f "$APP_DIR/banner_new_testament.jpg"
+          test -f "$APP_DIR/banner_thanhca.jpg"
+          test -f "$APP_DIR/bg_welcome.jpg"
+          test -f "$APP_DIR/bgm1.wav"
+          test -f "$APP_DIR/qr_donate.png"
           test -f "$APP_DIR/ThanhCaWeb/index.html"
           test -f "$APP_DIR/ThanhCaWeb/data/catalog.json"
+          test -f "$APP_DIR/ThanhCaWeb/data/ktdd.json"
+          test -f "$APP_DIR/ThanhCaWeb/assets/imgs/tc_hero_wine.jpg"
+          test -f "$APP_DIR/ThanhCaWeb/assets/imgs/tc_hymnbook.jpg"
+          test -f "$APP_DIR/ThanhCaWeb/assets/imgs/tc_piano_guitar.jpg"
+          test -f "$APP_DIR/ThanhCaWeb/assets/imgs/tc_watercolor_sky.jpg"
+          test -f "$APP_DIR/ThanhCaWeb/assets/imgs/tc_morning_desk.jpg"
 
           mkdir -p Payload
           cp -R "$APP_DIR" Payload/
