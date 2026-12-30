@@ -1,7 +1,7 @@
 {
-  "version": "6.4",
-  "title": "Cập nhật Kinh Thánh 6.4",
-  "notes": "• Sửa thông báo chào mừng: luôn hiện rõ nút Đọc Kinh Thánh, A men & nút đóng ✕\n• Trang Cá nhân mới (ảnh bìa, avatar, tên, tiểu sử) + thu gọn toàn bộ Cài đặt vào 1 nút\n• Thêm Nhật ký cầu nguyện & lời chứng đáp lời\n• Thêm Lịch Cơ Đốc, sự kiện Hội Thánh & nhắc giờ cầu nguyện\n• Cộng đồng cầu nguyện & học Lời Chúa TRỰC TUYẾN qua Cloudflare D1\n• Thêm Thư viện 18 nhân vật Kinh Thánh",
+  "version": "6.5",
+  "title": "Cập nhật Kinh Thánh & Thánh Ca 6.5",
+  "notes": "Tích hợp trọn bộ Thánh Ca Tin Lành (903 bài), Tôn Vinh Chúa Hằng Hữu (387 bài) và Kinh Thánh Đối Đáp (100 bài) hoạt động 100% offline. Giữ nguyên giao diện và đầy đủ tính năng Kinh Thánh, Trợ lý AI, Cộng đồng cầu nguyện.",
   "downloadURL": "itms-services://?action=download-manifest&url=https://raw.githubusercontent.com/Hung78hihi/-kinh-thanh-tin-lanh/main/manifest.plist",
   "forceUpdate": false
 }
