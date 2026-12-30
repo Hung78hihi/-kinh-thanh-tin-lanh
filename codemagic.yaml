@@ -1,36 +1,52 @@
 workflows:
-  build-kinhthanh-ipa:
-    name: Build KinhThanh IPA
+  kinhthanh-unsigned-ipa:
+    name: Build Kinh Thanh 6.5 Unsigned IPA
     max_build_duration: 60
     instance_type: mac_mini_m2
     environment:
       xcode: 16.4
     scripts:
       - name: Unzip source project
-        script: unzip -o KinhThanhTinLanh-iOS.zip
-      - name: Download Vietnamese Bible 1925 data
         script: |
-          rm -rf /tmp/vi-bible
-          git clone --depth 1 https://github.com/thiagobodruk/bible.git /tmp/vi-bible
-          python3 KinhThanhTinLanh/scripts/build_full66.py /tmp/vi-bible KinhThanhTinLanh/Sources/Resources/bible_data.json
+          set -euo pipefail
+          rm -rf KinhThanhTinLanh
+          unzip -o KinhThanhTinLanh-iOS.zip
+
+      # Nếu trong codemagic.yaml cũ của bạn đang có bước
+      # "Download Vietnamese Bible 1925 data", hãy giữ nguyên nó ở đúng vị trí này!
+
       - name: Install XcodeGen and generate project
         script: |
-          brew install xcodegen
+          set -euo pipefail
+          brew install xcodegen || true
           cd KinhThanhTinLanh
           xcodegen generate
+
       - name: Build unsigned IPA
         script: |
+          set -euo pipefail
           cd KinhThanhTinLanh
-          xcodebuild -project KinhThanh.xcodeproj -scheme KinhThanh -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build ARCHS=arm64 ONLY_ACTIVE_ARCH=NO CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" DEVELOPMENT_TEAM="" build
-          echo "=== CHECK BINARY ==="
-          ls -lh build/Build/Products/Release-iphoneos/KinhThanh.app/
-          file build/Build/Products/Release-iphoneos/KinhThanh.app/KinhThanh
-          test -s build/Build/Products/Release-iphoneos/KinhThanh.app/KinhThanh
-          chmod +x build/Build/Products/Release-iphoneos/KinhThanh.app/KinhThanh
-          codesign --force --deep --sign - build/Build/Products/Release-iphoneos/KinhThanh.app
-          rm -rf Payload ../KinhThanh-Unsigned.ipa
+          rm -rf build Payload ../KinhThanh-6.5-unsigned.ipa
+
+          xcodebuild -project KinhThanh.xcodeproj \
+            -scheme KinhThanh \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            clean build
+
+          APP_DIR="build/Build/Products/Release-iphoneos/KinhThanh.app"
+          test -f "$APP_DIR/KinhThanh"
+          test -f "$APP_DIR/ThanhCaWeb/index.html"
+          test -f "$APP_DIR/ThanhCaWeb/data/catalog.json"
+
           mkdir -p Payload
-          cp -R build/Build/Products/Release-iphoneos/KinhThanh.app Payload/
-          zip -ry9 ../KinhThanh-Unsigned.ipa Payload
+          cp -R "$APP_DIR" Payload/
+          zip -r -y ../KinhThanh-6.5-unsigned.ipa Payload
+          ls -lh ../KinhThanh-6.5-unsigned.ipa
+
     artifacts:
-      - KinhThanh-Unsigned.ipa
+      - KinhThanh-6.5-unsigned.ipa
