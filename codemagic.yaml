@@ -1,78 +1,43 @@
-workflows:
-  kinhthanh-unsigned-ipa:
-    name: Build Kinh Thanh 6.5 Unsigned IPA
-    max_build_duration: 60
-    instance_type: mac_mini_m2
-    environment:
-      xcode: 16.4
-    scripts:
-      - name: Unzip source project
-        script: |
-          set -euo pipefail
-          rm -rf KinhThanhTinLanh
-          unzip -o KinhThanhTinLanh-iOS.zip
-
-      - name: Download Vietnamese Bible 1925 data
-        script: |
-          set -euo pipefail
-          rm -rf /tmp/vi_bible
-          git clone --depth 1 https://github.com/thiagobodruk/bible.git /tmp/vi_bible
-          python3 KinhThanhTinLanh/scripts/build_full66.py /tmp/vi_bible KinhThanhTinLanh/Sources/Resources/bible_data.json
-          test "$(wc -c < KinhThanhTinLanh/Sources/Resources/bible_data.json)" -gt 1000000
-          ls -lh KinhThanhTinLanh/Sources/Resources/bible_data.json
-
-      - name: Fetch full 100 KTDD offline
-        script: |
-          set -euo pipefail
-          python3 KinhThanhTinLanh/scripts/fetch_ktdd.py KinhThanhTinLanh/ThanhCaWeb/data/ktdd.json
-
-      - name: Install XcodeGen and generate project
-        script: |
-          set -euo pipefail
-          brew install xcodegen || true
-          cd KinhThanhTinLanh
-          xcodegen generate
-
-      - name: Build unsigned IPA
-        script: |
-          set -euo pipefail
-          cd KinhThanhTinLanh
-          rm -rf build Payload ../KinhThanh-6.5-unsigned.ipa
-
-          xcodebuild -project KinhThanh.xcodeproj \
-            -scheme KinhThanh \
-            -configuration Release \
-            -sdk iphoneos \
-            -derivedDataPath build \
-            CODE_SIGNING_ALLOWED=NO \
-            CODE_SIGNING_REQUIRED=NO \
-            CODE_SIGNING_IDENTITY="" \
-            clean build
-
-          APP_DIR="build/Build/Products/Release-iphoneos/KinhThanh.app"
-          test -f "$APP_DIR/KinhThanh"
-          test "$(wc -c < "$APP_DIR/bible_data.json")" -gt 1000000
-          test -f "$APP_DIR/bg_daily_verse.jpg"
-          test -f "$APP_DIR/banner_home.jpg"
-          test -f "$APP_DIR/banner_old_testament.jpg"
-          test -f "$APP_DIR/banner_new_testament.jpg"
-          test -f "$APP_DIR/banner_thanhca.jpg"
-          test -f "$APP_DIR/bg_welcome.jpg"
-          test -f "$APP_DIR/bgm1.wav"
-          test -f "$APP_DIR/qr_donate.png"
-          test -f "$APP_DIR/ThanhCaWeb/index.html"
-          test -f "$APP_DIR/ThanhCaWeb/data/catalog.json"
-          test -f "$APP_DIR/ThanhCaWeb/data/ktdd.json"
-          test -f "$APP_DIR/ThanhCaWeb/assets/imgs/tc_hero_wine.jpg"
-          test -f "$APP_DIR/ThanhCaWeb/assets/imgs/tc_hymnbook.jpg"
-          test -f "$APP_DIR/ThanhCaWeb/assets/imgs/tc_piano_guitar.jpg"
-          test -f "$APP_DIR/ThanhCaWeb/assets/imgs/tc_watercolor_sky.jpg"
-          test -f "$APP_DIR/ThanhCaWeb/assets/imgs/tc_morning_desk.jpg"
-
-          mkdir -p Payload
-          cp -R "$APP_DIR" Payload/
-          zip -r -y ../KinhThanh-6.5-unsigned.ipa Payload
-          ls -lh ../KinhThanh-6.5-unsigned.ipa
-
-    artifacts:
-      - KinhThanh-6.5-unsigned.ipa
+name: KinhThanh
+options:
+  bundleIdPrefix: com.hungmod
+  deploymentTarget:
+    iOS: "15.0"
+  xcodeVersion: "15.0"
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "6.6"
+    CURRENT_PROJECT_VERSION: "17"
+    PRODUCT_NAME: "KinhThanh"
+    INFOPLIST_KEY_CFBundleDisplayName: "Kinh Thánh"
+    INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
+    INFOPLIST_KEY_UILaunchScreen_Generation: YES
+    INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone: "UIInterfaceOrientationPortrait"
+    INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad: "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
+    INFOPLIST_KEY_NSAppTransportSecurity_NSAllowsArbitraryLoads: YES
+    INFOPLIST_KEY_NSPhotoLibraryUsageDescription: "Chọn ảnh đại diện và ảnh bìa cho trang Cá nhân."
+    TARGETED_DEVICE_FAMILY: "1,2"
+    ENABLE_USER_SCRIPT_SANDBOXING: NO
+targets:
+  KinhThanh:
+    type: application
+    platform: iOS
+    deploymentTarget: "15.0"
+    sources:
+      - path: Sources
+        excludes:
+          - "**/*.md"
+      - path: ThanhCaWeb
+        type: folder
+        buildPhase: resources
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.hungmod.kinhthanh
+        GENERATE_INFOPLIST_FILE: YES
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        CODE_SIGNING_ALLOWED: NO
+        CODE_SIGNING_REQUIRED: NO
+        CODE_SIGN_IDENTITY: ""
+    scheme:
+      testTargets: []
