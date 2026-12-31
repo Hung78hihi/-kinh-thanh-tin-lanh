@@ -1,43 +1,53 @@
-name: KinhThanh
-options:
-  bundleIdPrefix: com.hungmod
-  deploymentTarget:
-    iOS: "15.0"
-  xcodeVersion: "15.0"
-settings:
-  base:
-    SWIFT_VERSION: "5.0"
-    MARKETING_VERSION: "6.6"
-    CURRENT_PROJECT_VERSION: "17"
-    PRODUCT_NAME: "KinhThanh"
-    INFOPLIST_KEY_CFBundleDisplayName: "Kinh Thánh"
-    INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
-    INFOPLIST_KEY_UILaunchScreen_Generation: YES
-    INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone: "UIInterfaceOrientationPortrait"
-    INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad: "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
-    INFOPLIST_KEY_NSAppTransportSecurity_NSAllowsArbitraryLoads: YES
-    INFOPLIST_KEY_NSPhotoLibraryUsageDescription: "Chọn ảnh đại diện và ảnh bìa cho trang Cá nhân."
-    TARGETED_DEVICE_FAMILY: "1,2"
-    ENABLE_USER_SCRIPT_SANDBOXING: NO
-targets:
-  KinhThanh:
-    type: application
-    platform: iOS
-    deploymentTarget: "15.0"
-    sources:
-      - path: Sources
-        excludes:
-          - "**/*.md"
-      - path: ThanhCaWeb
-        type: folder
-        buildPhase: resources
-    settings:
-      base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.hungmod.kinhthanh
-        GENERATE_INFOPLIST_FILE: YES
-        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
-        CODE_SIGNING_ALLOWED: NO
-        CODE_SIGNING_REQUIRED: NO
-        CODE_SIGN_IDENTITY: ""
-    scheme:
-      testTargets: []
+workflows:
+  ios-kinhthanh:
+    name: Build Kinh Thánh 6.6 (iOS)
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    environment:
+      xcode: 16.4
+      vars:
+        APP_VERSION: "6.6"
+        BUILD_NUMBER: "17"
+    scripts:
+      - name: Install XcodeGen
+        script: |
+          if ! command -v xcodegen >/dev/null 2>&1; then
+            brew install xcodegen
+          fi
+
+      - name: Download Vietnamese Bible 1925 data
+        script: |
+          rm -rf /tmp/vi-bible
+          git clone --depth 1 https://github.com/thiagobodruk/bible.git /tmp/vi-bible
+          python3 KinhThanhTinLanh/scripts/build_full66.py /tmp/vi-bible KinhThanhTinLanh/Sources/Resources/bible_data.json
+
+      - name: Fetch full 100 KTDD offline
+        script: |
+          python3 KinhThanhTinLanh/scripts/fetch_ktdd.py KinhThanhTinLanh/ThanhCaWeb/data/ktdd.json
+
+      - name: Generate Xcode project
+        script: |
+          cd KinhThanhTinLanh
+          xcodegen generate
+
+      - name: Build unsigned IPA
+        script: |
+          cd KinhThanhTinLanh
+          xcodebuild \
+            -project KinhThanh.xcodeproj \
+            -scheme KinhThanh \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath "$CM_BUILD_DIR/DerivedData" \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGNING_ALLOWED=NO \
+            clean build
+
+          mkdir -p "$CM_BUILD_DIR/build/Payload"
+          cp -R "$CM_BUILD_DIR/DerivedData/Build/Products/Release-iphoneos/KinhThanh.app" "$CM_BUILD_DIR/build/Payload/"
+          cd "$CM_BUILD_DIR/build"
+          zip -r "KinhThanh-${APP_VERSION}.ipa" Payload
+          rm -rf Payload
+    artifacts:
+      - build/*.ipa
