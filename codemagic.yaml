@@ -9,6 +9,12 @@ workflows:
         APP_VERSION: "6.6"
         BUILD_NUMBER: "17"
     scripts:
+      - name: Unzip source code
+        script: |
+          rm -rf KinhThanhTinLanh
+          unzip -oq KinhThanhTinLanh-iOS.zip -d .
+          ls -la KinhThanhTinLanh
+
       - name: Install XcodeGen
         script: |
           if ! command -v xcodegen >/dev/null 2>&1; then
@@ -17,28 +23,23 @@ workflows:
 
       - name: Download Vietnamese Bible 1925 data
         script: |
-          APP_DIR=$(dirname "$(find . -maxdepth 3 -name project.yml | head -n 1)")
-          echo "Detected APP_DIR=$APP_DIR"
           rm -rf /tmp/vi-bible
           mkdir -p /tmp/vi-bible
           curl -fsSL "https://raw.githubusercontent.com/thiagobodruk/bible/master/json/vi_vie.json" -o /tmp/vi-bible/vi_vie.json
-          python3 "$APP_DIR/scripts/build_full66.py" /tmp/vi-bible "$APP_DIR/Sources/Resources/bible_data.json"
+          python3 KinhThanhTinLanh/scripts/build_full66.py /tmp/vi-bible KinhThanhTinLanh/Sources/Resources/bible_data.json
 
       - name: Fetch full 100 KTDD offline
         script: |
-          APP_DIR=$(dirname "$(find . -maxdepth 3 -name project.yml | head -n 1)")
-          python3 "$APP_DIR/scripts/fetch_ktdd.py" "$APP_DIR/ThanhCaWeb/data/ktdd.json"
+          python3 KinhThanhTinLanh/scripts/fetch_ktdd.py KinhThanhTinLanh/ThanhCaWeb/data/ktdd.json
 
       - name: Generate Xcode project
         script: |
-          APP_DIR=$(dirname "$(find . -maxdepth 3 -name project.yml | head -n 1)")
-          cd "$APP_DIR"
+          cd KinhThanhTinLanh
           xcodegen generate
 
       - name: Build unsigned IPA
         script: |
-          APP_DIR=$(dirname "$(find . -maxdepth 3 -name project.yml | head -n 1)")
-          cd "$APP_DIR"
+          cd KinhThanhTinLanh
           xcodebuild \
             -project KinhThanh.xcodeproj \
             -scheme KinhThanh \
