@@ -18,7 +18,8 @@ workflows:
       - name: Download Vietnamese Bible 1925 data
         script: |
           rm -rf /tmp/vi-bible
-          git clone --depth 1 https://github.com/thiagobodruk/bible.git /tmp/vi-bible
+          mkdir -p /tmp/vi-bible
+          curl -fsSL "https://raw.githubusercontent.com/thiagobodruk/bible/master/json/vi_vie.json" -o /tmp/vi-bible/vi_vie.json
           python3 KinhThanhTinLanh/scripts/build_full66.py /tmp/vi-bible KinhThanhTinLanh/Sources/Resources/bible_data.json
 
       - name: Fetch full 100 KTDD offline
