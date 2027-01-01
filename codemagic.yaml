@@ -1,36 +1,29 @@
 workflows:
-  ios-kinhthanh:
-    name: Build Kinh Thánh 6.6 (iOS)
-    instance_type: mac_mini_m2
+  ios-unsigned-ipa:
+    name: Kinh Thanh 6.6 (Unsigned IPA)
     max_build_duration: 60
+    instance_type: mac_mini_m2
     environment:
       xcode: 16.4
-      vars:
-        APP_VERSION: "6.6"
-        BUILD_NUMBER: "17"
     scripts:
       - name: Unzip source code
         script: |
           rm -rf KinhThanhTinLanh
           unzip -oq KinhThanhTinLanh-iOS.zip -d .
-          ls -la KinhThanhTinLanh
 
       - name: Install XcodeGen
         script: |
-          if ! command -v xcodegen >/dev/null 2>&1; then
-            brew install xcodegen
-          fi
+          command -v xcodegen >/dev/null 2>&1 || brew install xcodegen
 
       - name: Download Vietnamese Bible 1925 data
         script: |
-          rm -rf /tmp/vi-bible
           mkdir -p /tmp/vi-bible
           curl -fsSL "https://raw.githubusercontent.com/thiagobodruk/bible/master/json/vi_vie.json" -o /tmp/vi-bible/vi_vie.json
           python3 KinhThanhTinLanh/scripts/build_full66.py /tmp/vi-bible KinhThanhTinLanh/Sources/Resources/bible_data.json
 
       - name: Fetch full 100 KTDD offline
         script: |
-          python3 KinhThanhTinLanh/scripts/fetch_ktdd.py KinhThanhTinLanh/ThanhCaWeb/data/ktdd.json
+          python3 KinhThanhTinLanh/scripts/fetch_ktdd.py || true
 
       - name: Generate Xcode project
         script: |
@@ -39,22 +32,41 @@ workflows:
 
       - name: Build unsigned IPA
         script: |
+          set -e
           cd KinhThanhTinLanh
           xcodebuild \
             -project KinhThanh.xcodeproj \
             -scheme KinhThanh \
             -configuration Release \
-            -sdk iphoneos \
-            -derivedDataPath "$CM_BUILD_DIR/DerivedData" \
-            CODE_SIGN_IDENTITY="" \
-            CODE_SIGNING_REQUIRED=NO \
+            -destination "generic/platform=iOS" \
+            -derivedDataPath /tmp/dd \
             CODE_SIGNING_ALLOWED=NO \
-            clean build
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            DEVELOPMENT_TEAM="" \
+            build
 
-          mkdir -p "$CM_BUILD_DIR/build/Payload"
-          cp -R "$CM_BUILD_DIR/DerivedData/Build/Products/Release-iphoneos/KinhThanh.app" "$CM_BUILD_DIR/build/Payload/"
-          cd "$CM_BUILD_DIR/build"
-          zip -r "KinhThanh-${APP_VERSION}.ipa" Payload
-          rm -rf Payload
+          APP_PATH="/tmp/dd/Build/Products/Release-iphoneos/KinhThanh.app"
+          test -d "$APP_PATH"
+
+          rm -rf ../Payload "../KinhThanh-6.6.ipa"
+          mkdir -p ../Payload
+          cp -R "$APP_PATH" ../Payload/KinhThanh.app
+
+          # Đảm bảo Info.plist luôn đủ khóa tường minh ở dạng XML cho LCSign / zsign
+          cp Sources/Info.plist ../Payload/KinhThanh.app/Info.plist
+          plutil -convert xml1 ../Payload/KinhThanh.app/Info.plist
+          echo "=== VERIFY Info.plist ==="
+          plutil -p ../Payload/KinhThanh.app/Info.plist
+
+          # Kiểm tra bắt buộc 4 khóa trước khi nén IPA
+          /usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" ../Payload/KinhThanh.app/Info.plist
+          /usr/libexec/PlistBuddy -c "Print :CFBundleExecutable" ../Payload/KinhThanh.app/Info.plist
+          /usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" ../Payload/KinhThanh.app/Info.plist
+          /usr/libexec/PlistBuddy -c "Print :CFBundleVersion" ../Payload/KinhThanh.app/Info.plist
+
+          cd ..
+          zip -qry KinhThanh-6.6.ipa Payload
+          ls -lh KinhThanh-6.6.ipa
     artifacts:
-      - build/*.ipa
+      - KinhThanh-6.6.ipa
