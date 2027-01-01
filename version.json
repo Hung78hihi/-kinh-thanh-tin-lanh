@@ -1,7 +1,7 @@
 {
-  "version": "6.5",
-  "title": "Cập nhật Kinh Thánh & Thánh Ca 6.5",
-  "notes": "Tích hợp trọn bộ Thánh Ca Tin Lành (903 bài), Tôn Vinh Chúa Hằng Hữu (387 bài) và Kinh Thánh Đối Đáp (100 bài) hoạt động 100% offline. Giữ nguyên giao diện và đầy đủ tính năng Kinh Thánh, Trợ lý AI, Cộng đồng cầu nguyện.",
+  "version": "6.6",
+  "title": "Cập nhật Kinh Thánh & Thánh Ca 6.6 PREMIUM",
+  "notes": "Hoàn thiện trọn bộ 66 sách / 1.189 chương tiêu đề in đậm chuẩn Kinh Thánh và ảnh minh họa kèm chú thích offline, huy hiệu PREMIUM sang trọng, slider ảnh vuốt tay trên Trang chủ, câu gốc nổi bật với 2 nền chuyển mượt, icon Thánh Ca đồng bộ trắng, sửa lỗi icon app và tối ưu tự phát nhạc nền Bài 5.",
   "downloadURL": "itms-services://?action=download-manifest&url=https://raw.githubusercontent.com/Hung78hihi/-kinh-thanh-tin-lanh/main/manifest.plist",
   "forceUpdate": false
 }
