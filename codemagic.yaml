@@ -53,17 +53,17 @@ workflows:
           mkdir -p ../Payload
           cp -R "$APP_PATH" ../Payload/KinhThanh.app
 
-          # Đảm bảo Info.plist luôn đủ khóa tường minh ở dạng XML cho LCSign / zsign
-          cp Sources/Info.plist ../Payload/KinhThanh.app/Info.plist
-          plutil -convert xml1 ../Payload/KinhThanh.app/Info.plist
+          # GIỮ NGUYÊN Info.plist do Xcode xuất (để giữ CFBundleIcons / AppIcon),
+          # chỉ chuyển sang XML và đảm bảo đủ 4 khóa bắt buộc cho LCSign / zsign
+          PLIST="../Payload/KinhThanh.app/Info.plist"
+          plutil -convert xml1 "$PLIST"
+          /usr/libexec/PlistBuddy -c "Set :CFBundleIdentifier com.hungmod.kinhthanh" "$PLIST" || /usr/libexec/PlistBuddy -c "Add :CFBundleIdentifier string com.hungmod.kinhthanh" "$PLIST"
+          /usr/libexec/PlistBuddy -c "Set :CFBundleExecutable KinhThanh" "$PLIST" || /usr/libexec/PlistBuddy -c "Add :CFBundleExecutable string KinhThanh" "$PLIST"
+          /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString 6.6" "$PLIST" || /usr/libexec/PlistBuddy -c "Add :CFBundleShortVersionString string 6.6" "$PLIST"
+          /usr/libexec/PlistBuddy -c "Set :CFBundleVersion 18" "$PLIST" || /usr/libexec/PlistBuddy -c "Add :CFBundleVersion string 18" "$PLIST"
+          /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName Kinh Thánh" "$PLIST" || /usr/libexec/PlistBuddy -c "Add :CFBundleDisplayName string Kinh Thánh" "$PLIST"
           echo "=== VERIFY Info.plist ==="
-          plutil -p ../Payload/KinhThanh.app/Info.plist
-
-          # Kiểm tra bắt buộc 4 khóa trước khi nén IPA
-          /usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" ../Payload/KinhThanh.app/Info.plist
-          /usr/libexec/PlistBuddy -c "Print :CFBundleExecutable" ../Payload/KinhThanh.app/Info.plist
-          /usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" ../Payload/KinhThanh.app/Info.plist
-          /usr/libexec/PlistBuddy -c "Print :CFBundleVersion" ../Payload/KinhThanh.app/Info.plist
+          plutil -p "$PLIST"
 
           cd ..
           zip -qry KinhThanh-6.6.ipa Payload
